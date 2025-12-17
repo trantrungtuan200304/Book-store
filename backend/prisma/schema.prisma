@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model Category {
+  categoryId Int @id @default(autoincrement()) @map("category_id")
+
+  categoryName String @unique @db.VarChar(255) @map("category_name")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  books Book[]
+  @@map("Categories")
+}
+
+model Book {
+  bookId Int @id @default(autoincrement()) @map("book_id")
+
+  bookName String @unique @db.VarChar(255) @map("book_name")
+  price Decimal @db.Decimal(10, 2) @map("price")
+  description String @db.Text @map("description")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  category Category @relation(fields: [categoryId], references: [categoryId])
+  categoryId Int
+
+  cartDetails CartDetail[]
+
+  bookImages BookImage[]
+
+  orderDetails OrderDetail[]
+
+  @@map("Books")
+}
+
+model BookImage {
+  imageId Int @id @default(autoincrement()) @map("image_id")
+
+  imageUrl String @db.VarChar(255) @map("image_url")
+  sortOrder Int @map("sort_order")
+
+  book Book? @relation(fields: [bookId], references: [bookId])
+  bookId Int? @map("book_id")
+
+  @@map("Book_Images")
+}
+
+model User {
+  userId Int @id @default(autoincrement()) @map("user_id")
+
+  firstName String? @db.VarChar(255) @map("first_name")
+  lastName String @db.VarChar(255) @map("last_name")
+  email String @unique @db.VarChar(255) @map("email")
+  passwordHash String @db.VarChar(255) @map("password_hash")
+  phone String? @unique @db.VarChar(255) @map("phone")  
+  address String? @db.VarChar(255) @map("address")
+
+  verificationToken String? @map("verification_token")
+  verificationTokenExpiresAt DateTime? @map("verification_token_expires_at")
+  emailVerifiedAt DateTime? @map("email_verified_at")
+
+  resetToken String? @db.VarChar(255) @map("reset_token")
+  resetTokenExpiresAt DateTime? @map("reset_token_expires_at")
+
+  role UserRole @default(CUSTOMER)
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cart Cart?
+
+  orders Order[]
+
+  @@map("Users")
+}
+
+model Cart {
+  cartId Int @id @default(autoincrement()) @map("cart_id")
+
+  user User? @relation(fields: [userId], references: [userId])
+  userId Int? @unique @map("user_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cartDetails CartDetail[]
+
+  @@map("Carts")
+}
+
+model CartDetail {
+  cartDetailId Int @id @default(autoincrement()) @map("cart_detail_id")
+
+  quantity Int @map("quantity")
+  price Decimal @db.Decimal(10,2) @map("price")
+  bookName String @db.VarChar(255) @map("book_name")
+  
+  book Book? @relation(fields: [bookId], references: [bookId])
+  bookId Int? @map("book_id")
+
+  cart Cart? @relation(fields: [cartId], references: [cartId])
+  cartId Int? @map("cart_id")
+
+  @@unique([cartId, bookId])
+  @@map("Cart_Details")
+}
+
+model Order {
+  orderId Int @id @default(autoincrement()) @map("order_id")
+
+  user User @relation(fields: [userId], references: [userId])
+  userId Int @map("user_id")
+
+  shippingAddress String @db.VarChar(255) @map("shipping_address")
+  totalAmount Decimal @db.Decimal(10,2) @map("total_amount")
+
+  status OrderStatus @default(PENDING) @map("status")
+
+  orderDetails OrderDetail[]
+ 
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("Orders")
+}
+
+model OrderDetail {
+  orderDetailId Int @id @default(autoincrement()) @map("order_detail_id")
+
+  bookName String @db.VarChar(255) @map("book_name")
+  quantity Int @map("quantity")
+  unitPrice Decimal @db.Decimal(10,2) @map("unit_price")
+  subTotal Decimal @db.Decimal(10,2) @map("sub_total")
+
+  order Order? @relation(fields: [orderId], references: [orderId])
+  orderId Int? @map("order_id")
+
+  book Book? @relation(fields: [bookId], references: [bookId])
+  bookId Int? @map("book_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([orderId, bookId])
+  @@map("Order_Details")
+}
